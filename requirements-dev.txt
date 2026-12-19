@@ -1,0 +1,5 @@
+# 开发/测试/文档生成用（运行服务不需要）
+-r requirements.txt
+jsonschema>=4
+python-docx>=1.1
+playwright>=1.40

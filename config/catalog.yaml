@@ -1,0 +1,319 @@
+connectors:
+  cmdb_db:
+    type: sql
+    url: sqlite:///data/raw/asset_cmdb.sqlite
+sources:
+  netflow:
+    connector: local
+    object: sessions_netflow.csv
+    desc: 探针会话日志
+  tcp_fp:
+    connector: local
+    object: tcp_fingerprint.jsonl
+    desc: 被动协议栈指纹
+  ua_sensor:
+    connector: local
+    object: http_ua.json
+    desc: HTTP UA 采集（嵌套 JSON）
+  dhcp_ipam:
+    connector: local
+    object: dhcp_events.xml
+    desc: IPAM 厂商 DHCP 事件导出
+  dns_syslog:
+    connector: local
+    object: dns_syslog.log
+    desc: DNS 服务器 syslog
+  arp_collector:
+    connector: local
+    object: arp_table.kv
+    desc: 交换机 ARP 表采集
+  cmdb:
+    connector: cmdb_db
+    object: t_asset
+    desc: 资产台账（CMDB 数据库：国家局 + 单位A/B）
+  ledger_c:
+    connector: local
+    object: 单位C_资产登记表.xlsx
+    desc: 资产台账（单位C 自管 Excel）
+  unit_map:
+    connector: local
+    object: unit_map.csv
+    desc: 单位-网段映射表（规范见 docs/unit_map_spec.md）
+views:
+  session:
+  - source: netflow
+    steps:
+    - op: parse
+      args:
+        source: netflow
+        format: csv
+      as: raw
+    - op: rename
+      args:
+        input: $raw
+        mapping:
+          start_time: ts
+          end_time: ts_end
+          sip: src_ip
+          dip: dst_ip
+          sport: src_port
+          dport: dst_port
+          proto: proto
+          up_bytes: bytes_up
+          down_bytes: bytes_down
+          conn_state: conn_state
+      as: r
+    - op: cast
+      args:
+        input: $r
+        columns:
+          ts: datetime
+          ts_end: datetime
+      as: out
+  fingerprint:
+  - source: tcp_fp
+    steps:
+    - op: parse
+      args:
+        source: tcp_fp
+        format: jsonl
+      as: raw
+    - op: rename
+      args:
+        input: $raw
+        mapping:
+          ip: ip
+          seen: ts
+          ttl: ttl
+          win: tcp_win
+          mss: mss
+          df: df
+          opts: tcp_opts
+      as: r
+    - op: cast
+      args:
+        input: $r
+        columns:
+          ts: datetime
+      as: out
+  http_ua:
+  - source: ua_sensor
+    steps:
+    - op: parse
+      args:
+        source: ua_sensor
+        format: json
+        options:
+          records_path: records
+      as: raw
+    - op: rename
+      args:
+        input: $raw
+        mapping:
+          client.ip: ip
+          '@timestamp': ts
+          http.host: host
+          http.ua: user_agent
+      as: r
+    - op: cast
+      args:
+        input: $r
+        columns:
+          ts: datetime
+      as: out
+  arp:
+  - source: arp_collector
+    steps:
+    - op: parse
+      args:
+        source: arp_collector
+        format: kv
+      as: raw
+    - op: rename
+      args:
+        input: $raw
+        mapping:
+          time: ts
+          ip: ip
+          mac: mac
+      as: r
+    - op: cast
+      args:
+        input: $r
+        columns:
+          ts: datetime
+      as: out
+  ledger:
+  - source: cmdb
+    steps:
+    - op: parse
+      args:
+        source: cmdb
+        format: sql
+        options:
+          query: SELECT asset_id, asset_ip AS ip, asset_mac AS mac, asset_name AS
+            name, dept AS unit, category AS asset_type, os_name AS os, reg_date AS
+            registered_at, status, updated_at, 'CMDB' AS source FROM t_asset
+      as: raw
+    - op: derive
+      args:
+        input: $raw
+        column: mac_n
+        fn: norm_mac
+        args:
+          col: mac
+      as: m
+    - op: rename
+      args:
+        input: $m
+        mapping:
+          asset_id: asset_id
+          ip: ip
+          mac_n: mac
+          name: name
+          unit: unit
+          asset_type: asset_type
+          os: os
+          registered_at: registered_at
+          status: status
+          updated_at: updated_at
+          source: source
+      as: r
+    - op: cast
+      args:
+        input: $r
+        columns:
+          registered_at: datetime
+          updated_at: datetime
+          asset_id: str
+      as: out
+  - source: ledger_c
+    steps:
+    - op: parse
+      args:
+        source: ledger_c
+        format: xlsx
+        options:
+          sheet: 资产登记
+          header_row: 1
+      as: raw
+    - op: explode
+      args:
+        input: $raw
+        column: IP地址
+      as: e
+    - op: derive
+      args:
+        input: $e
+        column: mac_n
+        fn: norm_mac
+        args:
+          col: MAC地址
+      as: m
+    - op: derive
+      args:
+        input: $m
+        column: unit_n
+        fn: map
+        args:
+          col: 所属单位
+          mapping:
+            C单位: 单位C
+      as: u
+    - op: derive
+      args:
+        input: $u
+        column: type_n
+        fn: map
+        args:
+          col: 设备类型
+          mapping:
+            PC: 用户终端
+            运维机: 运维终端
+      as: t
+    - op: derive
+      args:
+        input: $t
+        column: name_n
+        fn: map
+        args:
+          col: 设备名称
+          mapping: {}
+      as: n
+    - op: derive
+      args:
+        input: $n
+        column: src
+        fn: const
+        args:
+          value: 单位C自管Excel
+      as: c
+    - op: rename
+      args:
+        input: $c
+        mapping:
+          序号: asset_id
+          IP地址: ip
+          mac_n: mac
+          设备名称: name
+          unit_n: unit
+          type_n: asset_type
+          操作系统: os
+          登记日期: registered_at
+          使用状态: status
+          src: source
+      as: r
+    - op: cast
+      args:
+        input: $r
+        columns:
+          registered_at: datetime
+          asset_id: str
+      as: out
+  unit_map:
+  - source: unit_map
+    steps:
+    - op: parse
+      args:
+        source: unit_map
+        format: csv
+      as: out
+  dhcp:
+  - source: dhcp_ipam
+    steps:
+    - op: parse
+      args:
+        source: dhcp_ipam
+        format: xml
+        options:
+          record_tag: event
+      as: dh
+    - op: rename
+      args:
+        input: $dh
+        mapping:
+          AssignedIP: ip
+          ClientMAC: mac
+          EventTime: ts
+          Hostname: hostname
+          Opt55: dhcp_opt55
+          Opt60: dhcp_opt60
+        keep_only: true
+      as: dh2
+    - op: cast
+      args:
+        input: $dh2
+        columns:
+          ts: epoch_ms
+      as: dh3
+  dns:
+  - source: dns_syslog
+    steps:
+    - op: parse
+      args:
+        source: dns_syslog
+        format: regex
+        options:
+          pattern: '(?P<ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\S* .*client @\S+ (?P<ip>[0-9.]+)#[0-9]+
+            \((?P<qname>[^)]*)\): query: \S+ (?P<qtype>[A-Z]+) .*rcode=(?P<rcode>[A-Z]+)'
+      as: dns

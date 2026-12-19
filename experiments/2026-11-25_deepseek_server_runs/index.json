@@ -1,0 +1,766 @@
+[
+ {
+  "job": "b1cfb90e",
+  "db": "app.db",
+  "ip": "10.22.8.66",
+  "question": null,
+  "mode": "autonomous",
+  "status": "failed",
+  "rounds": 29,
+  "input_tokens": 598804,
+  "tool_calls": 60,
+  "governor": [
+   "remind",
+   "narrow",
+   "finalize",
+   "finalize",
+   "finalize",
+   "stop",
+   "fallback"
+  ],
+  "provenance": "",
+  "attributes": {},
+  "risk": null
+ },
+ {
+  "job": "7ef3d311",
+  "db": "app.db",
+  "ip": "10.22.8.66",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 26,
+  "input_tokens": 502167,
+  "tool_calls": 45,
+  "governor": [
+   "retry",
+   "remind",
+   "narrow"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "下属单位节点",
+   "os": "Windows",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "b99b2ddd",
+  "db": "app.db",
+  "ip": "10.1.9.9",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 22,
+  "input_tokens": 437773,
+  "tool_calls": 40,
+  "governor": [
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "服务器",
+   "level": "国家局中心节点",
+   "os": "Linux/Unix",
+   "novelty": "存量未登记"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "5398378f",
+  "db": "app.db",
+  "ip": "10.22.0.1",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 21,
+  "input_tokens": 336792,
+  "tool_calls": 35,
+  "governor": [
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "网络设备",
+   "level": "下属单位节点",
+   "os": "网络设备",
+   "novelty": "存量未登记"
+  },
+  "risk": "低"
+ },
+ {
+  "job": "06a24be8",
+  "db": "app.db",
+  "ip": "10.23.9.200",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 26,
+  "input_tokens": 481760,
+  "tool_calls": 40,
+  "governor": [
+   "retry",
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "其他/未知",
+   "level": "下属单位节点",
+   "os": "指纹矛盾/疑似伪造",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "c9eee369",
+  "db": "app.db",
+  "ip": "10.21.5.20",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 18,
+  "input_tokens": 273916,
+  "tool_calls": 31,
+  "governor": [],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "服务器",
+   "level": "下属单位节点",
+   "os": "Linux/Unix",
+   "novelty": "新增未知资产"
+  },
+  "risk": "中"
+ },
+ {
+  "job": "c1e9dbd8",
+  "db": "app.db",
+  "ip": "10.23.9.202",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 22,
+  "input_tokens": 364524,
+  "tool_calls": 34,
+  "governor": [
+   "remind",
+   "narrow"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "服务器",
+   "level": "下属单位节点",
+   "os": "Linux/Unix",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "d58cbd72",
+  "db": "app.db",
+  "ip": "10.23.9.201",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 24,
+  "input_tokens": 445349,
+  "tool_calls": 41,
+  "governor": [
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "其他/未知",
+   "level": "下属单位节点",
+   "os": "Linux/Unix",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "2d97bb1f",
+  "db": "app.db",
+  "ip": "10.23.9.203",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 29,
+  "input_tokens": 554259,
+  "tool_calls": 45,
+  "governor": [
+   "remind",
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "其他/未知",
+   "level": "下属单位节点",
+   "os": "Linux/Unix",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "22324d88",
+  "db": "app.db",
+  "ip": "10.23.8.45",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 18,
+  "input_tokens": 281288,
+  "tool_calls": 31,
+  "governor": [],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "下属单位节点",
+   "os": "信创(麒麟/统信)",
+   "novelty": "新增未知资产"
+  },
+  "risk": "低"
+ },
+ {
+  "job": "c558019b",
+  "db": "app.db",
+  "ip": "10.21.8.101",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 25,
+  "input_tokens": 468954,
+  "tool_calls": 42,
+  "governor": [
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "下属单位节点",
+   "os": "Windows",
+   "novelty": "新增未知资产"
+  },
+  "risk": "低"
+ },
+ {
+  "job": "c05ef586",
+  "db": "app.db",
+  "ip": "10.22.8.20",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 21,
+  "input_tokens": 423128,
+  "tool_calls": 36,
+  "governor": [
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "下属单位节点",
+   "os": "指纹矛盾/疑似伪造",
+   "novelty": "存量-疑似替换"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "363aa0c3",
+  "db": "app.db",
+  "ip": "10.21.8.15",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 23,
+  "input_tokens": 415918,
+  "tool_calls": 38,
+  "governor": [
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "下属单位节点",
+   "os": "信创(麒麟/统信)",
+   "novelty": "台账已注销仍活跃"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "51d4ebbb",
+  "db": "app.db",
+  "ip": "10.22.0.1",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 21,
+  "input_tokens": 314368,
+  "tool_calls": 34,
+  "governor": [],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "网络设备",
+   "level": "下属单位节点",
+   "os": "网络设备",
+   "novelty": "存量未登记"
+  },
+  "risk": "低"
+ },
+ {
+  "job": "afcdd9bc",
+  "db": "app.db",
+  "ip": "10.21.5.20",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 23,
+  "input_tokens": 401708,
+  "tool_calls": 40,
+  "governor": [
+   "retry",
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "服务器",
+   "level": "下属单位节点",
+   "os": "Linux/Unix",
+   "novelty": "新增未知资产"
+  },
+  "risk": "中"
+ },
+ {
+  "job": "7a782003",
+  "db": "app.db",
+  "ip": "10.23.9.200",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 23,
+  "input_tokens": 422105,
+  "tool_calls": 35,
+  "governor": [
+   "remind",
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "下属单位节点",
+   "os": "指纹矛盾/疑似伪造",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "189d6d20",
+  "db": "app.db",
+  "ip": "10.21.8.101",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 27,
+  "input_tokens": 510815,
+  "tool_calls": 44,
+  "governor": [
+   "remind",
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "下属单位节点",
+   "os": "Windows",
+   "novelty": "新增未知资产"
+  },
+  "risk": "低"
+ },
+ {
+  "job": "b705cd9d",
+  "db": "app.db",
+  "ip": "10.1.9.9",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 0,
+  "input_tokens": 0,
+  "tool_calls": 13,
+  "governor": [
+   "retry",
+   "retry",
+   "retry",
+   "fallback"
+  ],
+  "provenance": "LLM 服务持续不可用（重试耗尽）：画像由规则草稿兜底生成（LLM 探索得到的证据仍保留在证据链中）",
+  "attributes": {
+   "asset_type": "应用系统",
+   "level": "国家局中心节点",
+   "os": "Linux/Unix",
+   "novelty": "存量未登记"
+  },
+  "risk": "中"
+ },
+ {
+  "job": "10dc38a3",
+  "db": "app.db",
+  "ip": "10.22.8.66",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 0,
+  "input_tokens": 0,
+  "tool_calls": 13,
+  "governor": [
+   "retry",
+   "retry",
+   "retry",
+   "fallback"
+  ],
+  "provenance": "LLM 服务持续不可用（重试耗尽）：画像由规则草稿兜底生成（LLM 探索得到的证据仍保留在证据链中）",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "下属单位节点",
+   "os": "Windows",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "ff9a2e3f",
+  "db": "app.db",
+  "ip": "10.22.8.66",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 0,
+  "input_tokens": 0,
+  "tool_calls": 13,
+  "governor": [
+   "retry",
+   "retry",
+   "retry",
+   "fallback"
+  ],
+  "provenance": "LLM 服务持续不可用（重试耗尽）：画像由规则草稿兜底生成（LLM 探索得到的证据仍保留在证据链中）",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "下属单位节点",
+   "os": "Windows",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "223bbc48",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": null,
+  "question": "当前有哪些数据源和已注册的视图？只调用 list_sources 一次后直接用一两句话回答。",
+  "mode": "autonomous",
+  "status": "failed",
+  "rounds": 0,
+  "input_tokens": 0,
+  "tool_calls": 0,
+  "governor": [],
+  "provenance": "",
+  "attributes": {},
+  "risk": null
+ },
+ {
+  "job": "72563450",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": null,
+  "question": "当前有哪些数据源和已注册的视图？只调用 list_sources 一次后直接用一两句话回答。",
+  "mode": "autonomous",
+  "status": "failed",
+  "rounds": 0,
+  "input_tokens": 0,
+  "tool_calls": 0,
+  "governor": [],
+  "provenance": "",
+  "attributes": {},
+  "risk": null
+ },
+ {
+  "job": "21db94db",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": null,
+  "question": "当前有哪些数据源？只调用 list_sources 一次后用一句话回答。",
+  "mode": "autonomous",
+  "status": "failed",
+  "rounds": 0,
+  "input_tokens": 0,
+  "tool_calls": 0,
+  "governor": [],
+  "provenance": "",
+  "attributes": {},
+  "risk": null
+ },
+ {
+  "job": "a0ffbd72",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": null,
+  "question": "当前有哪些数据源？只调用 list_sources 一次后用一句话回答。",
+  "mode": "autonomous",
+  "status": "failed",
+  "rounds": 0,
+  "input_tokens": 0,
+  "tool_calls": 0,
+  "governor": [],
+  "provenance": "",
+  "attributes": {},
+  "risk": null
+ },
+ {
+  "job": "5072e122",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": null,
+  "question": "当前有哪些数据源和已注册的视图？只调用 list_sources 一次后用一两句话回答。",
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 2,
+  "input_tokens": 13502,
+  "tool_calls": 1,
+  "governor": [],
+  "provenance": "",
+  "attributes": {},
+  "risk": null
+ },
+ {
+  "job": "98a8ad96",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.12.8.66",
+  "question": null,
+  "mode": "hybrid",
+  "status": "done",
+  "rounds": 13,
+  "input_tokens": 236317,
+  "tool_calls": 36,
+  "governor": [],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "省局节点",
+   "os": "Windows",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "9c228739",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.0.9.9",
+  "question": null,
+  "mode": "autonomous",
+  "status": "failed",
+  "rounds": 40,
+  "input_tokens": 1032539,
+  "tool_calls": 78,
+  "governor": [],
+  "provenance": "",
+  "attributes": {},
+  "risk": null
+ },
+ {
+  "job": "0f48fe9e",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.0.9.9",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 26,
+  "input_tokens": 300118,
+  "tool_calls": 50,
+  "governor": [
+   "remind",
+   "narrow",
+   "finalize"
+  ],
+  "provenance": "基于 session/fingerprint/dhcp/arp/ledger/http_ua 视图与 attr_*、comm_* 配方及图指标、Jev 决策模型输出生成",
+  "attributes": {
+   "asset_type": "服务器/应用系统（疑似汇聚型应用服务节点）",
+   "level": "疑似国家局中心节点（汇聚节点）",
+   "os": "Linux（信创/国产化可能性待核）",
+   "novelty": "新增未知资产（不在台账）"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "85d18017",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.0.9.9",
+  "question": null,
+  "mode": "autonomous",
+  "status": "failed",
+  "rounds": 22,
+  "input_tokens": 379488,
+  "tool_calls": 39,
+  "governor": [
+   "remind",
+   "narrow"
+  ],
+  "provenance": "",
+  "attributes": {},
+  "risk": null
+ },
+ {
+  "job": "21a4d820",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.14.0.1",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 19,
+  "input_tokens": 298008,
+  "tool_calls": 34,
+  "governor": [
+   "remind"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "网络设备",
+   "level": "省局节点",
+   "os": "网络设备",
+   "novelty": "存量未登记"
+  },
+  "risk": "低"
+ },
+ {
+  "job": "6dc834f6",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.0.9.9",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 18,
+  "input_tokens": 271806,
+  "tool_calls": 48,
+  "governor": [
+   "remind",
+   "fallback"
+  ],
+  "provenance": "LLM 服务持续不可用：画像由规则草稿兜底生成（LLM 探索得到的证据仍保留在证据链中）",
+  "attributes": {
+   "asset_type": "服务器",
+   "level": "国家局中心节点",
+   "os": "Linux/Unix",
+   "novelty": "存量未登记"
+  },
+  "risk": "中"
+ },
+ {
+  "job": "bc8ef479",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.13.8.45",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 21,
+  "input_tokens": 304216,
+  "tool_calls": 49,
+  "governor": [
+   "remind",
+   "fallback"
+  ],
+  "provenance": "LLM 服务持续不可用：画像由规则草稿兜底生成（LLM 探索得到的证据仍保留在证据链中）",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "省局节点",
+   "os": "信创(麒麟/统信)",
+   "novelty": "新增未知资产"
+  },
+  "risk": "低"
+ },
+ {
+  "job": "61134974",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.12.8.66",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 17,
+  "input_tokens": 249146,
+  "tool_calls": 39,
+  "governor": [
+   "remind",
+   "fallback"
+  ],
+  "provenance": "LLM 服务持续不可用：画像由规则草稿兜底生成（LLM 探索得到的证据仍保留在证据链中）",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "省局节点",
+   "os": "Windows",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "112fb1f3",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.0.9.9",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 23,
+  "input_tokens": 421759,
+  "tool_calls": 42,
+  "governor": [
+   "remind",
+   "narrow"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "服务器",
+   "level": "国家局中心节点",
+   "os": "Linux/Unix",
+   "novelty": "存量未登记"
+  },
+  "risk": "低"
+ },
+ {
+  "job": "128af04d",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.13.9.203",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 24,
+  "input_tokens": 446934,
+  "tool_calls": 41,
+  "governor": [
+   "remind",
+   "narrow"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "其他/未知",
+   "level": "省局节点",
+   "os": "Linux/Unix",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ },
+ {
+  "job": "d98c7e48",
+  "db": "app.db.bak-旧拓扑-11251435",
+  "ip": "10.13.9.203",
+  "question": null,
+  "mode": "autonomous",
+  "status": "done",
+  "rounds": 26,
+  "input_tokens": 514414,
+  "tool_calls": 44,
+  "governor": [
+   "remind",
+   "narrow"
+  ],
+  "provenance": "",
+  "attributes": {
+   "asset_type": "用户终端",
+   "level": "省局节点",
+   "os": "Linux/Unix",
+   "novelty": "新增未知资产"
+  },
+  "risk": "高"
+ }
+]

@@ -1,0 +1,7 @@
+config/secrets.yaml
+data/app.db*
+.venv/
+__pycache__/
+dist/
+wheelhouse/
+.DS_Store

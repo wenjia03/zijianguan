@@ -1,0 +1,32 @@
+# 规划模型配置模板：首次部署时复制为 llm.yaml（run.sh 会自动复制）
+# provider: offline | deepseek | anthropic | openai
+#   offline   ：离线脚本 Agent，无需任何模型（演示/基线）
+#   deepseek  ：DeepSeek（外网网关或内网 vLLM/SGLang 部署）
+#   openai    ：其他 OpenAI 兼容接口（LM Studio / Ollama / Qwen 等本地模型）
+# agent_mode: '' 自动 | hybrid 混合（推荐，小模型必选）| autonomous 自主
+# API Key 不写在这里，写在 config/secrets.yaml
+provider: offline
+agent_mode: ''
+deepseek:
+  model: deepseek-v4.1-flash
+  base_url: http://vip.gateway.aigpu.cn/v1
+  temperature: 0.2
+  max_tokens: 8000
+  pass_reasoning_content: false
+openai:
+  model: google/gemma-4-e4b
+  base_url: http://127.0.0.1:1234/v1
+  temperature: 0.2
+  context_window: 32768
+anthropic:
+  model: claude-opus-5-5
+  effort: medium
+  base_url: ''
+  fallbacks: true
+jev:
+  backend: heuristic
+  confidence_floor: 0.55
+  systemone:
+    base_url: https://emrank.tech/v1
+    model: cloudflare/clef
+    timeout: 30

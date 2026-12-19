@@ -1,0 +1,25 @@
+# 网络拓扑（合成数据生成与层级判别都读取这里；换成真实网段时只改本文件，然后重新生成数据 / 同步单位-网段表）
+# 当前假设：国家局 + 3 个下属单位，均为 10.0.0.0/8 的子网；IP 固定绑定在机器上（IP 即资产标识）。
+level_names:
+  center: 国家局中心      # unit_map.level 取值
+  unit: 下属单位
+center:
+  name: 国家局
+  code: GJ00
+  cidr: 10.1.0.0/16
+  segments:               # 第三段 → 网段用途；不在此列的 /24 即"未规划网段"
+    1: 服务器区
+    2: 安全设备区
+units:
+  - {name: 单位A, code: DW01, cidr: 10.21.0.0/16}
+  - {name: 单位B, code: DW02, cidr: 10.22.0.0/16}
+  - {name: 单位C, code: DW03, cidr: 10.23.0.0/16, ledger: excel}   # 该单位台账为自管 Excel
+unit_segments:
+  0: 互联边界区
+  5: 服务器区
+  7: 运维管理区
+  8: 办公终端区
+# 每个下属单位的规模
+per_unit: {terminals: 24, ops: 3, servers: 3}
+# DHCP：实际环境不确定是否有 DHCP 日志 → 默认生成（静态绑定，IP-MAC 一一对应），设为 false 可验证"缺失 DHCP"时的数据不足处理
+dhcp: true

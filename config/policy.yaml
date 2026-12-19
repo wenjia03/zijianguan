@@ -1,0 +1,24 @@
+# 判定策略（可按现场调优；定义说明见 docs/novelty_definition.md）
+data:
+  timezone: Asia/Shanghai     # 系统统一时区：epoch 时间戳与带偏移的时间都换算到此时区的本地时间
+novelty:
+  new_window_days: 7          # 首见距今 ≤ 7 天且不在台账 → 新增未知资产
+  dormant_gap_days: 14        # 静默 ≥ 14 天后又在新增窗口内活跃 → 沉寂复活
+  ledger_sync_days: 1         # 台账同步周期；首见距今 < 该值的资产标注"登记宽限期"
+segment:
+  unplanned_risk: 10          # 位于未规划网段的风险加分
+risk:
+  novelty_weight: {新增未知资产: 15, 存量未登记: 10, 沉寂复活: 15, 存量-疑似替换: 20, 台账已注销仍活跃: 30}
+agent:                        # 进度治理（代替固定步数上限），说明见 zjg/governor.py
+  budget_tokens: 600000       # 累计 token 兜底
+  budget_seconds: 900         # 时长兜底
+  safety_step_cap: 150        # 极端安全阀
+  repeat_limit: 3             # 同一调用重复次数 → 判定循环
+  error_streak: 3             # 同一工具连续报错次数
+  stall_steps: 8              # 清单未完成时连续无新覆盖的步数
+  explore_after_complete: 6   # 清单完成后允许的额外探索步数
+  narrow_after: 3             # 提醒后仍不收敛，多少步后收窄工具集 / 强制收尾
+  finalize_attempts: 2        # 强制收尾时给模型的提交机会
+  retry_delays: [2, 5, 15, 30, 60]   # LLM 临时错误（5xx/429/超时/断连）的退避秒数
+  compact_at_tokens: 60000    # 单次请求上下文超过该值才压缩旧工具结果
+  keep_recent_steps: 3        # 压缩时保留全文的最近轮数

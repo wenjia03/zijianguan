@@ -1,0 +1,13 @@
+services:
+  zjg:
+    build: .
+    image: zijianguan-harness:latest
+    container_name: zijianguan
+    restart: unless-stopped
+    # 默认只暴露在本机；对外提供服务请经带认证的反向代理（deploy/nginx.conf）
+    ports: ["127.0.0.1:8765:8765"]
+    volumes:
+      - ./config:/app/config        # llm.yaml / secrets.yaml / topology.yaml / catalog.yaml / policy.yaml
+      - ./data:/app/data            # 数据与 app.db（任务、证据、研判记录）
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # 访问宿主机上的 LM Studio / vLLM：base_url 写 http://host.docker.internal:1234/v1

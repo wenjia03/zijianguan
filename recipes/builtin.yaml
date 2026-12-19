@@ -1,0 +1,212 @@
+# 内置配方：全部由细粒度原语组合而成（对应《1124-自监管未知资源识别》一、二部分）
+# 步骤字段：op 算子名 / args 参数(${param} 引参, $as名 引前序结果) / as 结果名 / report 是否汇报 / optional 失败则记"数据不足"
+recipes:
+
+  discover_unknown:
+    item: "0"
+    title: 未知资产发现
+    description: 会话中出现的内网 IP 与台账做差集，得到未登记资产；并给出活跃度。
+    params: {}
+    steps:
+    - {op: load, args: {kind: session, where: [{col: conn_state, op: "==", value: SF}]}, as: s}
+    - op: concat
+      args: {inputs: [$s, $s], columns: [[src_ip, ts], [dst_ip, ts]], rename_to: [ip, ts]}
+      as: ips
+    - {op: derive, args: {input: $ips, column: internal, fn: is_internal, args: {col: ip}}, as: ips2}
+    - {op: filter, args: {input: $ips2, where: [{col: internal, op: "==", value: true}]}, as: inner}
+    - {op: group_agg, args: {input: $inner, by: [ip], aggs: {events: "count:ts", first_seen: "min:ts", last_seen: "max:ts"}}, as: act}
+    - {op: load, args: {kind: ledger}, as: led}
+    - {op: filter, args: {input: $led, where: [{col: status, op: not_in, value: [报废, 下线, 注销]}]}, as: led_active}
+    - {op: anti_join, args: {left: $act, right: $led, left_on: ip, right_on: ip}, as: unknown, report: true, label: 不在台账的活跃内网IP}
+    - {op: filter, args: {input: $led, where: [{col: status, op: in, value: [报废, 下线, 注销]}]}, as: led_retired}
+    - {op: join, args: {left: $act, right: $led_retired, left_on: ip, right_on: ip, how: inner}, as: retired, report: true, label: 台账已注销仍活跃}
+    - {op: load, args: {kind: arp}, as: arp, optional: true}
+    - {op: join, args: {left: $arp, right: $led_active, left_on: ip, right_on: ip, how: inner}, as: aj, optional: true}
+    - {op: derive, args: {input: $aj, column: same_mac, fn: eq, args: {a: mac, b: mac_r}}, as: aj2, optional: true}
+    - {op: filter, args: {input: $aj2, where: [{col: same_mac, op: "==", value: false}]}, as: macchg, report: true, label: 台账内但MAC不一致(疑似替换), optional: true}
+
+  attr_role:
+    item: "1.1"
+    title: 类型判别：终端 vs 服务器
+    description: 开放服务端口、连接方向性、被访源数、长连接、上下行比、在线时长。
+    params: {ip: {required: true}}
+    steps:
+    - {op: load, args: {kind: session, where: [{col: dst_ip, op: "==", value: "${ip}"}]}, as: inb}
+    - {op: load, args: {kind: session, where: [{col: src_ip, op: "==", value: "${ip}"}]}, as: outb}
+    - {op: filter, args: {input: $inb, where: [{col: conn_state, op: "==", value: SF}]}, as: inb_ok}
+    - {op: group_agg, args: {input: $inb_ok, by: [dst_port], aggs: {sessions: "count:ts", uniq_src: "nunique:src_ip"}}, as: ports}
+    - {op: top_n, args: {input: $ports, by: sessions, n: 8}, as: open_ports, report: true, label: 开放服务端口(被成功访问)}
+    - {op: group_agg, args: {input: $inb, aggs: {inbound_sessions: "count:ts", uniq_src: "nunique:src_ip", bytes_in_up: "sum:bytes_up", bytes_in_down: "sum:bytes_down"}}, as: in_sum, report: true, label: 被访汇总}
+    - {op: group_agg, args: {input: $outb, aggs: {outbound_sessions: "count:ts", uniq_dst: "nunique:dst_ip", bytes_out_up: "sum:bytes_up", bytes_out_down: "sum:bytes_down"}}, as: out_sum, report: true, label: 主动发起汇总}
+    - op: concat
+      args: {inputs: [$inb, $outb], columns: [[ts, ts_end], [ts, ts_end]], rename_to: [ts, ts_end]}
+      as: all
+    - {op: derive, args: {input: $all, column: dur, fn: duration_s, args: {a: ts, b: ts_end}}, as: all_d}
+    - {op: stats, args: {input: $all_d, column: dur}, report: true, label: 会话时长分布(秒)}
+    - {op: time_profile, args: {input: $all}, report: true, label: 在线时间画像}
+
+  attr_level:
+    item: "1.2"
+    title: 层级判别：中心节点 vs 下属单位节点
+    description: 图中心性、被访单位数、跨层级方向、流量汇聚。
+    params: {ip: {required: true}}
+    steps:
+    - {op: ip_info, args: {ips: ["${ip}"]}, report: true, label: 单位与网段}
+    - {op: load, args: {kind: session}, as: s}
+    - {op: build_graph, args: {input: $s}, as: g}
+    - {op: graph_metrics, args: {graph: $g, nodes: ["${ip}"], metrics: [in_degree, out_degree, betweenness, pagerank]}, report: true, label: 图中心性}
+    - {op: filter, args: {input: $s, where: [{col: dst_ip, op: "==", value: "${ip}"}]}, as: inb}
+    - {op: derive, args: {input: $inb, column: peer_unit, fn: ip_unit, args: {col: src_ip}}, as: inb_u}
+    - {op: group_agg, args: {input: $inb_u, by: [peer_unit], aggs: {sessions: "count:ts", uniq_src: "nunique:src_ip", bytes_up: "sum:bytes_up"}}, as: by_unit, report: true, label: 来访单位分布}
+    - {op: filter, args: {input: $s, where: [{col: src_ip, op: "==", value: "${ip}"}]}, as: outb}
+    - {op: derive, args: {input: $outb, column: peer_level, fn: ip_level, args: {col: dst_ip}}, as: outb_l}
+    - {op: group_agg, args: {input: $outb_l, by: [peer_level], aggs: {sessions: "count:ts", uniq_dst: "nunique:dst_ip"}}, as: out_level, report: true, label: 主动访问对端层级}
+
+  attr_fingerprint:
+    item: "1.3"
+    title: 指纹与系统识别
+    description: TTL/窗口/选项协议栈指纹 + UA + DHCP 指纹，交叉验证 OS 与设备大类，识别信创与伪造。
+    params: {ip: {required: true}}
+    steps:
+    - {op: load, args: {kind: fingerprint, where: [{col: ip, op: "==", value: "${ip}"}]}, as: fp}
+    - {op: derive, args: {input: $fp, column: ttl_os, fn: ttl_os, args: {col: ttl}}, as: fp2}
+    - {op: distinct, args: {input: $fp2, columns: [ttl, tcp_win, mss, df, tcp_opts, ttl_os]}, report: true, label: 协议栈指纹}
+    - {op: load, args: {kind: http_ua, where: [{col: ip, op: "==", value: "${ip}"}]}, as: ua, optional: true}
+    - {op: derive, args: {input: $ua, column: ua_os, fn: ua_os, args: {col: user_agent}}, as: ua2, optional: true}
+    - {op: group_agg, args: {input: $ua2, by: [user_agent, ua_os], aggs: {n: "count:ip"}}, report: true, label: HTTP UA, optional: true}
+    - {op: load, args: {kind: dhcp, where: [{col: ip, op: "==", value: "${ip}"}]}, as: dh, optional: true}
+    - {op: peek, args: {input: $dh, n: 3}, report: true, label: DHCP 指纹, optional: true}
+
+  attr_novelty:
+    item: "1.4"
+    title: 新旧判别：新增 vs 存量
+    description: 台账比对、首见/末见、MAC-IP 绑定变化、指纹突变。
+    params: {ip: {required: true}}
+    steps:
+    - {op: load, args: {kind: ledger, where: [{col: ip, op: "==", value: "${ip}"}]}, as: led, report: true, label: 台账记录}
+    - {op: load, args: {kind: session, where: [{col: src_ip, op: "==", value: "${ip}"}]}, as: o}
+    - {op: load, args: {kind: session, where: [{col: dst_ip, op: "==", value: "${ip}"}]}, as: i}
+    - {op: concat, args: {inputs: [$o, $i], columns: [[ts], [ts]], rename_to: [ts]}, as: all}
+    - {op: data_range, args: {kind: session}, report: true, label: 数据观测范围}
+    - {op: group_agg, args: {input: $all, aggs: {first_seen: "min:ts", last_seen: "max:ts", events: "count:ts"}}, as: fl}
+    - {op: derive, args: {input: $fl, column: days_since_first_seen, fn: age_days, args: {col: first_seen}}, report: true, label: 首见/末见}
+    - {op: derive, args: {input: $all, column: k, fn: const, args: {value: all}}, as: allk}
+    - {op: interval_stats, args: {input: $allk, group_by: [k], min_count: 2}, report: true, label: 最长静默间隔}
+    - {op: load, args: {kind: arp, where: [{col: ip, op: "==", value: "${ip}"}]}, as: arp, optional: true}
+    - {op: group_agg, args: {input: $arp, by: [mac], aggs: {first: "min:ts", last: "max:ts", n: "count:ts"}}, as: macs, report: true, label: ARP 观测到的 MAC, optional: true}
+    - {op: join, args: {left: $macs, right: $led, left_on: mac, right_on: mac, how: left}, as: mac_cmp, optional: true}
+    - {op: peek, args: {input: $mac_cmp, n: 5, columns: [mac, first, last, name]}, report: true, label: MAC 与台账比对(name为空=台账外MAC), optional: true}
+    - {op: load, args: {kind: fingerprint, where: [{col: ip, op: "==", value: "${ip}"}]}, as: fp}
+    - {op: group_agg, args: {input: $fp, by: [ttl, tcp_win], aggs: {first: "min:ts", last: "max:ts", n: "count:ts"}}, report: true, label: 指纹随时间变化}
+
+  comm_out_topn:
+    item: "2.1"
+    title: 主动外联 TopN
+    params: {ip: {required: true}, n: {default: 10}}
+    steps:
+    - {op: load, args: {kind: session, where: [{col: src_ip, op: "==", value: "${ip}"}]}, as: o}
+    - {op: derive, args: {input: $o, column: peer_unit, fn: ip_unit, args: {col: dst_ip}}, as: o2}
+    - {op: group_agg, args: {input: $o2, by: [dst_ip, peer_unit], aggs: {sessions: "count:ts", bytes_up: "sum:bytes_up", ports: "nunique:dst_port"}}, as: g}
+    - {op: top_n, args: {input: $g, by: sessions, n: "${n}"}, report: true, label: 外联目的IP TopN(按次数)}
+    - {op: group_agg, args: {input: $o2, by: [dst_port], aggs: {sessions: "count:ts", uniq_dst: "nunique:dst_ip"}}, as: gp}
+    - {op: top_n, args: {input: $gp, by: sessions, n: "${n}"}, report: true, label: 外联端口 TopN}
+
+  comm_in_topn:
+    item: "2.2"
+    title: 被动被访 TopN
+    params: {ip: {required: true}, n: {default: 10}}
+    steps:
+    - {op: load, args: {kind: session, where: [{col: dst_ip, op: "==", value: "${ip}"}]}, as: i}
+    - {op: derive, args: {input: $i, column: peer_unit, fn: ip_unit, args: {col: src_ip}}, as: i2}
+    - {op: group_agg, args: {input: $i2, by: [src_ip, peer_unit], aggs: {sessions: "count:ts", bytes_up: "sum:bytes_up"}}, as: g}
+    - {op: top_n, args: {input: $g, by: sessions, n: "${n}"}, report: true, label: 来访源IP TopN}
+    - {op: group_agg, args: {input: $i2, by: [dst_port, conn_state], aggs: {sessions: "count:ts", uniq_src: "nunique:src_ip"}}, as: gp}
+    - {op: top_n, args: {input: $gp, by: sessions, n: "${n}"}, report: true, label: 被访端口 TopN}
+
+  comm_peer_dist:
+    item: "2.3"
+    title: 对端属性分布
+    params: {ip: {required: true}}
+    steps:
+    - {op: load, args: {kind: session, where: [{col: src_ip, op: "==", value: "${ip}"}]}, as: o}
+    - {op: load, args: {kind: session, where: [{col: dst_ip, op: "==", value: "${ip}"}]}, as: i}
+    - {op: concat, args: {inputs: [$o, $i], columns: [[dst_ip, ts], [src_ip, ts]], rename_to: [peer, ts]}, as: p}
+    - {op: derive, args: {input: $p, column: unit, fn: ip_unit, args: {col: peer}}, as: p2}
+    - {op: derive, args: {input: $p2, column: level, fn: ip_level, args: {col: peer}}, as: p3}
+    - {op: group_agg, args: {input: $p3, by: [unit, level], aggs: {sessions: "count:ts", uniq_peers: "nunique:peer"}}, as: d}
+    - {op: top_n, args: {input: $d, by: sessions, n: 12}, report: true, label: 对端单位/层级分布}
+    - {op: load, args: {kind: ledger}, as: led}
+    - {op: join, args: {left: $p3, right: $led, left_on: peer, right_on: ip, how: left}, as: pj}
+    - {op: group_agg, args: {input: $pj, by: [asset_type], aggs: {sessions: "count:ts", uniq_peers: "nunique:peer"}}, report: true, label: 对端资产类型分布(空=台账外)}
+
+  comm_breadth:
+    item: "2.4"
+    title: 通联广度与集中度
+    params: {ip: {required: true}}
+    steps:
+    - {op: load, args: {kind: session, where: [{col: src_ip, op: "==", value: "${ip}"}]}, as: o}
+    - {op: load, args: {kind: session, where: [{col: dst_ip, op: "==", value: "${ip}"}]}, as: i}
+    - {op: derive, args: {input: $o, column: day, fn: date}, as: o2}
+    - {op: group_agg, args: {input: $o2, by: [day], aggs: {uniq_dst: "nunique:dst_ip", sessions: "count:ts"}}, as: daily}
+    - {op: top_n, args: {input: $daily, by: uniq_dst, n: 5}, report: true, label: 出向广度最高的日期}
+    - {op: stats, args: {input: $daily, column: uniq_dst}, report: true, label: 每日唯一外联对端数分布}
+    - {op: group_agg, args: {input: $o, by: [dst_ip], aggs: {bytes: "sum:bytes_up", sessions: "count:ts"}}, as: conc}
+    - {op: stats, args: {input: $conc, column: sessions}, report: true, label: 对端会话集中度(各对端会话数分布)}
+    - {op: group_agg, args: {input: $i, aggs: {uniq_src: "nunique:src_ip", sessions: "count:ts"}}, report: true, label: 入向广度}
+    - {op: filter, args: {input: $o, where: [{col: conn_state, op: "==", value: REJ}]}, as: rej}
+    - {op: group_agg, args: {input: $rej, by: [dst_port], aggs: {rejected: "count:ts", uniq_dst: "nunique:dst_ip"}}, report: true, label: 被拒连接(扫描迹象)}
+
+  comm_new_peers:
+    item: "2.5"
+    title: 首连新对端
+    description: 近 7 天首次出现的对端，并结合全网稀有度（访问该对端的内网源数量）。
+    params: {ip: {required: true}, recent_from: {default: "@recent_7d"}}
+    steps:
+    - {op: load, args: {kind: session}, as: s}
+    - {op: group_agg, args: {input: $s, by: [dst_ip], aggs: {global_src: "nunique:src_ip"}}, as: pop}
+    - {op: filter, args: {input: $s, where: [{col: src_ip, op: "==", value: "${ip}"}]}, as: o}
+    - {op: group_agg, args: {input: $o, by: [dst_ip, dst_port], aggs: {first: "min:ts", sessions: "count:ts"}}, as: fp}
+    - {op: filter, args: {input: $fp, where: [{col: first, op: ">=", value: "${recent_from}"}]}, as: new}
+    - {op: join, args: {left: $new, right: $pop, left_on: dst_ip, right_on: dst_ip, how: left}, as: newp}
+    - {op: derive, args: {input: $newp, column: peer_unit, fn: ip_unit, args: {col: dst_ip}}, as: newu}
+    - {op: group_agg, args: {input: $newu, by: [peer_unit, dst_port], aggs: {new_peers: "nunique:dst_ip", sessions: "sum:sessions", min_global_src: "min:global_src"}}, as: newsum, report: true, label: 近7天首连对端汇总}
+    - {op: top_n, args: {input: $newu, by: first, n: 10, ascending: true}, report: true, label: 首连对端明细(global_src越小越稀有)}
+
+  comm_periodicity:
+    item: "2.6"
+    title: 通联时间序列与周期性
+    params: {ip: {required: true}}
+    steps:
+    - {op: load, args: {kind: session, where: [{col: src_ip, op: "==", value: "${ip}"}]}, as: o}
+    - {op: interval_stats, args: {input: $o, group_by: [dst_ip, dst_port], min_count: 20}, as: iv}
+    - {op: top_n, args: {input: $iv, by: cv, n: 5, ascending: true}, report: true, label: 最规律的对端(CV升序)}
+    - {op: derive, args: {input: $o, column: day, fn: date}, as: o2}
+    - {op: group_agg, args: {input: $o2, by: [day], aggs: {sessions: "count:ts"}}, as: daily}
+    - {op: stats, args: {input: $daily, column: sessions}, report: true, label: 日会话量基线}
+
+  comm_graph:
+    item: "2.7"
+    title: 通联图结构特征
+    params: {ip: {required: true}}
+    steps:
+    - {op: load, args: {kind: session}, as: s}
+    - {op: build_graph, args: {input: $s}, as: g}
+    - {op: graph_community, args: {graph: $g, node: "${ip}"}, report: true, label: 所属社区}
+    - {op: graph_ego, args: {graph: $g, node: "${ip}", radius: 1, max_nodes: 30}, report: true, label: Ego 子图结构}
+
+  ledger_quality:
+    item: "0"
+    title: 台账质量体检
+    description: 接入台账后先体检：IP 重复/多台账冲突、MAC 缺失或格式非法、单位名不在网段表、IP 与登记单位网段不符、状态缺失。
+    params: {}
+    steps:
+    - {op: load, args: {kind: ledger}, as: led}
+    - {op: group_agg, args: {input: $led, aggs: {total: "count:ip", sources: "nunique:source", units: "nunique:unit"}}, report: true, label: 台账概况}
+    - {op: group_agg, args: {input: $led, by: [source, status], aggs: {n: "count:ip"}}, report: true, label: 各来源/状态条数}
+    - {op: group_agg, args: {input: $led, by: [ip], aggs: {n: "count:ip", sources: "nunique:source", macs: "nunique:mac"}}, as: byip}
+    - {op: filter, args: {input: $byip, where: [{col: n, op: ">", value: 1}]}, report: true, label: IP 重复登记}
+    - {op: filter, args: {input: $led, where: [{col: mac, op: isnull}]}, report: true, label: MAC 缺失或格式非法}
+    - {op: filter, args: {input: $led, where: [{col: status, op: isnull}]}, report: true, label: 状态缺失}
+    - {op: derive, args: {input: $led, column: net_unit, fn: ip_unit, args: {col: ip}}, as: lu}
+    - {op: derive, args: {input: $lu, column: unit_ok, fn: eq, args: {a: unit, b: net_unit}}, as: lu2}
+    - {op: filter, args: {input: $lu2, where: [{col: unit_ok, op: "==", value: false}]}, report: true, label: 登记单位与 IP 所属网段不一致}

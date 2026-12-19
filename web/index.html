@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自监管 · 未知资产画像 Harness</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="data:,">
+<script src="/static/vendor/echarts.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">◈</span> 自监管 · 未知资产行为刻画 <span class="muted">Harness MVP · 一/二部分</span></div>
+  <div class="top-right">
+    <span id="engine" class="pill"></span>
+    <button class="btn ghost" id="btn-settings">⚙ 设置</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="side-head">
+      <div><b>待刻画资产</b> <span class="muted" id="asset-count"></span></div>
+      <button class="btn small" id="btn-batch" title="对全部资产运行离线基线分析">全部离线分析</button>
+    </div>
+    <input id="asset-filter" class="input" placeholder="过滤 IP / 单位">
+    <div id="asset-list" class="asset-list"></div>
+    <div class="side-head"><b>任务历史</b></div>
+    <div id="job-list" class="job-list"></div>
+  </aside>
+
+  <main class="main">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="profile">画像</button>
+      <button class="tab" data-tab="timeline">时间线</button>
+      <button class="tab" data-tab="trace">推理轨迹 <span id="trace-badge" class="badge"></span></button>
+      <button class="tab" data-tab="evidence">证据链 <span id="ev-badge" class="badge"></span></button>
+      <button class="tab" data-tab="tools">数据源 & Tools</button>
+      <button class="tab" data-tab="eval">评估</button>
+    </nav>
+
+    <section id="tab-profile" class="tabpane active">
+      <div id="profile-empty" class="empty">
+        <div class="empty-title">从左侧选择一个未知资产开始刻画</div>
+        <div class="muted">Agent 会自主组合原语 Tools（解析 → 检索 → 统计 → 图）收集证据，用 Jev 做定性判定，最后提交带证据链的画像，后端逐条校验。</div>
+      </div>
+      <div id="profile" hidden></div>
+    </section>
+
+    <section id="tab-timeline" class="tabpane">
+      <div id="timeline-empty" class="empty">
+        <div class="empty-title">暂无时间线</div>
+        <div class="muted">完成一次分析后，这里会按时间轴列出关键结论，每个节点带分组证据描述，构成整条自然语言证据链。</div>
+      </div>
+      <div id="timeline" hidden></div>
+    </section>
+
+    <section id="tab-trace" class="tabpane">
+      <div id="trace" class="trace"></div>
+    </section>
+
+    <section id="tab-evidence" class="tabpane">
+      <table class="tbl" id="ev-table"><thead><tr><th>编号</th><th>算子</th><th>所属配方</th><th>摘要</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section id="tab-tools" class="tabpane">
+      <div id="tools"></div>
+    </section>
+
+    <section id="tab-eval" class="tabpane">
+      <div class="row-between"><div class="muted">合成数据埋入了 13 个场景（ground truth 仅用于评估，Agent 看不到）。对比每个 IP 最近一次画像。</div>
+        <button class="btn small" id="btn-eval-refresh">刷新</button></div>
+      <table class="tbl" id="eval-table"></table>
+    </section>
+
+    <form class="askbar" id="askbar">
+      <input class="input" id="ask-input" placeholder="自由提问（需 LLM）：例如「哪些内网主机在凌晨 0-5 点向境外发起过连接？」">
+      <button class="btn primary" type="submit">提问</button>
+    </form>
+  </main>
+</div>
+
+<div id="drawer" class="drawer" hidden>
+  <div class="drawer-head"><b id="drawer-title"></b><button class="btn ghost small" id="drawer-close">✕</button></div>
+  <div id="drawer-body" class="drawer-body"></div>
+</div>
+
+<dialog id="ego-modal" class="ego-modal">
+  <div class="ego-modal-head"><b>通联 Ego 图（放大）</b><button class="btn ghost small" id="ego-modal-close">✕</button></div>
+  <div class="legend" id="m-ego-legend"></div>
+  <div class="ego-controls"><button class="btn small" id="m-ego-play">播放联通关系建立过程</button><input class="input" id="m-ego-range" type="range" min="0" max="0" value="0"><span class="muted" id="m-ego-time"></span></div>
+  <div id="m-ego" class="chart"></div>
+  <div id="m-ego-meta" class="muted" style="font-size:12px;margin-top:6px"></div>
+</dialog>
+
+<dialog id="settings">
+  <form method="dialog" id="settings-form">
+    <h3>引擎设置</h3>
+    <fieldset>
+      <legend>规划模型（System 2）</legend>
+      <div class="grid2">
+        <div>
+          <label><input type="radio" name="provider" value="offline"> 离线脚本 Agent（无需模型，规则基线）</label><br>
+          <label><input type="radio" name="provider" value="deepseek"> DeepSeek V3/V4（内网 vLLM/SGLang 或官方）</label><br>
+          <label><input type="radio" name="provider" value="anthropic"> Claude（Anthropic API）</label><br>
+          <label><input type="radio" name="provider" value="openai"> 其他 OpenAI 兼容接口（Qwen / Ollama 等）</label>
+        </div>
+        <label>Agent 模式
+          <select class="input" name="agent_mode">
+            <option value="">自动（DeepSeek/OpenAI→混合，Claude→自主）</option>
+            <option value="hybrid">混合：配方先跑，LLM 复核 + 补充取证（步数少、稳定）</option>
+            <option value="autonomous">自主：LLM 自由组合原语（最灵活，需较强工具调用能力）</option>
+          </select></label>
+      </div>
+    </fieldset>
+    <div class="grid2">
+      <fieldset><legend>DeepSeek</legend>
+        <label>模型 <input class="input" name="d_model" placeholder="deepseek-v3 / deepseek-chat"></label>
+        <label>Base URL <input class="input" name="d_base" placeholder="http://10.x.x.x:8000/v1"></label>
+        <label>API Key（仅内存） <input class="input" type="password" name="d_key"></label>
+        <label><input type="checkbox" name="d_rc"> 回传 reasoning_content（思考模式+工具调用报错时开启）</label>
+        <div><button class="btn small" id="d-models">保存并列出网关可用模型</button></div>
+        <div id="d-models-out" class="muted" style="max-height:140px;overflow:auto;font-size:12px"></div>
+      </fieldset>
+      <fieldset><legend>Claude</legend>
+        <label>模型 <input class="input" name="a_model"></label>
+        <label>Effort <select class="input" name="a_effort"><option>low</option><option>medium</option><option>high</option><option>xhigh</option></select></label>
+        <label>Base URL（可选） <input class="input" name="a_base"></label>
+        <label>API Key（仅内存，留空用环境变量） <input class="input" type="password" name="a_key"></label>
+        <label><input type="checkbox" name="a_fb"> 服务端拒答回退（网关不支持时关闭）</label>
+      </fieldset>
+    </div>
+    <fieldset><legend>其他 OpenAI 兼容</legend>
+      <div class="grid2"><label>模型 <input class="input" name="o_model" placeholder="google/gemma-4-e4b / qwen3-32b"></label>
+        <label>Base URL <input class="input" name="o_base" placeholder="LM Studio: http://127.0.0.1:1234/v1"></label></div>
+      <div class="grid2"><label>API Key（仅内存；LM Studio 可留空） <input class="input" type="password" name="o_key"></label>
+        <label>上下文窗口（token，本地小模型务必填写，如 32768） <input class="input" type="number" name="o_ctx" placeholder="留空=不限制"></label></div>
+    </fieldset>
+    <fieldset>
+      <legend>Jev 决策模型（System 1）</legend>
+      <label><input type="radio" name="jev" value="heuristic"> 离线启发式（基线）</label>
+      <label><input type="radio" name="jev" value="systemone"> System One 接口（本地 Ollama / llama.cpp / Laya 等开源决策模型，或 TypeSafe 云端）</label>
+      <label><input type="radio" name="jev" value="llm"> LLM-as-Jev（用规划模型只输出概率）</label>
+      <div class="grid2">
+        <label>Base URL <input class="input" name="j_base" placeholder="http://127.0.0.1:11434"></label>
+        <label>模型名 <input class="input" name="j_model" placeholder="本地决策模型名"></label>
+        <label>Key（仅内存，本地通常不需要） <input class="input" type="password" name="j_key"></label>
+        <label>低置信度阈值 <input class="input" name="j_floor" type="number" step="0.05" min="0" max="1"></label>
+      </div>
+      <div><button class="btn small" id="jev-test">保存并测试 Jev</button> <span id="jev-test-out" class="muted"></span></div>
+    </fieldset>
+    <div class="row-between">
+      <button class="btn ghost" value="cancel">取消</button>
+      <button class="btn primary" id="settings-save" value="save">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

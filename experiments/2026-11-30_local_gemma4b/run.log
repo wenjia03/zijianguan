@@ -1,0 +1,42 @@
+模型 google/gemma-4-e4b @ http://127.0.0.1:1234/v1 · 上下文 32768
+
+== 1. 连通 / 工具定义 / 速度
+  纯对话 ✓  299 token / 43.7s ≈ 6.8 token/s
+  33 个工具定义 ✓  prompt 5366 token，首轮 18.3s；返回工具调用：无（文本：）
+
+== 2_最小往返：{'轮数': 2, '工具调用': 1, '报错': 0, '校验打回': 0, '治理器': [], '上下文压缩': 0, '累计输入': 14011, '耗时s': 64}
+  调用: list_sources
+  回答: 目前可用的数据源包括网络会话日志（netflow）、协议栈指纹（tcp_fp）、HTTP UA采集（ua_sensor）、DHCP事件（dhcp_ipam）、DNS日志（dns_syslog）、ARP采集（arp_collector）以及多套资产台账/映射表（cmdb, ledger_c, unit_map）[Dn]。
+
+== 3. LLM-as-Jev（9 个预置问题）
+  10.22.8.66 113.4s 解析失败项 [] → {'asset_type': ('用户终端', 0.95), 'level': ('下属单位节点', 1.0), 'os_family': ('Windows', 0.98), 'novelty': ('新增未知资产', 0.9), 'c2_beacon': ('否', 0.85), 'lateral_scan': ('否', 0.55), 'proxy_spoof': ('否', 0.99), 'p2p_cluster': ('否', 0.95), 'unauthorized_center': ('否', 1.0)}
+    真值：用户终端/下属单位节点/新增
+  10.1.9.9 122.9s 解析失败项 [] → {'asset_type': ('应用系统', 0.65), 'level': ('国家局中心节点', 0.95), 'os_family': ('Linux/Unix', 0.89), 'novelty': ('存量未登记', 0.9), 'c2_beacon': ('否', 0.8), 'lateral_scan': ('否', 0.9), 'proxy_spoof': ('否', 0.95), 'p2p_cluster': ('否', 0.9), 'unauthorized_center': ('是', 0.95)}
+    真值：服务器/应用系统/国家局中心节点/存量未登记
+  10.23.9.200 128.9s 解析失败项 [] → {'asset_type': ('用户终端', 0.55), 'level': ('下属单位节点', 0.99), 'os_family': ('Windows', 0.65), 'novelty': ('新增未知资产', 0.95), 'c2_beacon': ('是', 0.85), 'lateral_scan': ('是', 0.9), 'proxy_spoof': ('是', 0.8), 'p2p_cluster': ('是', 0.95), 'unauthorized_center': ('否', 0.95)}
+    真值：用户终端(伪装)/下属单位节点/新增
+
+== 4_混合_10.22.8.66：{'轮数': 2, '工具调用': 15, '报错': 0, '校验打回': 0, '治理器': [], '上下文压缩': 0, '累计输入': 24361, '耗时s': 289}
+  调用: list_sources → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → jev_decide → profile_update → submit_profile
+  判定: {'来源': '模型提交', '类型': '用户终端✓', '层级': '下属单位节点✓', '新旧': '新增未知资产✓', '风险': '高100.0（真值高）'}
+
+== 4_混合_10.1.9.9：{'轮数': 6, '工具调用': 18, '报错': 0, '校验打回': 5, '治理器': ['remind', 'remind'], '上下文压缩': 0, '累计输入': 76318, '耗时s': 673}
+  调用: list_sources → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → jev_decide → submit_profile → submit_profile → submit_profile → submit_profile → submit_profile
+  打回: 缺少 summary（可先用 profile_update 分步写入，再不带参数 submit_profile）
+  打回: 缺少 summary（可先用 profile_update 分步写入，再不带参数 submit_profile）
+  打回: 缺少 summary（可先用 profile_update 分步写入，再不带参数 submit_profile）
+  打回: communication 缺少 2.5
+  判定: {'来源': '模型提交', '类型': '应用系统✓', '层级': '国家局中心节点✓', '新旧': '存量未登记✓', '风险': '高100.0（真值中高）'}
+
+== 5_自主_10.22.8.66：{'轮数': 13, '工具调用': 26, '报错': 2, '校验打回': 53, '治理器': ['finalize', 'finalize', 'finalize', 'stop', 'fallback'], '上下文压缩': 0, '累计输入': 105207, '耗时s': 1233}
+  调用: list_sources → load → load → load → jev_decide → profile_update → submit_profile → profile_update → submit_profile → profile_update → profile_update → submit_profile → profile_update → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → run_recipe → jev_decide → submit_profile
+  报错: {'error': 'KeyError: "过滤字段 src_ip 不存在，可用: [\'ip\', \'ts\', \'ttl\', \'tcp_win\', \'mss\', \'df\', \'tcp_opts\']"'}
+  报错: {'error': 'ValueError: 至少需要一个 preset 或 question'}
+  打回: attributes 缺少 asset_type（若数据不足请 value='数据不足' 并在 data_gaps 说明）
+  打回: attributes 缺少 level（若数据不足请 value='数据不足' 并在 data_gaps 说明）
+  打回: attributes.os.value='待定 (TTL 128, TCP Window 64240)' 不是规范取值，必须是 ['Windows', 'Linux/Unix', '信创(麒麟/统信)
+  打回: attributes.novelty.value='待定 (首次观测)' 不是规范取值，必须是 ['新增未知资产', '存量未登记', '沉寂复活', '台账已注销仍活跃', '存量-疑似替换', '
+  判定: {'来源': '兜底', '类型': '用户终端✓', '层级': '下属单位节点✓', '新旧': '新增未知资产✓', '风险': '高100.0（真值高）'}
+
+结果已保存 /tmp/live_local/result.json
+EXIT=0

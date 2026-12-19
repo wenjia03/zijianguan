@@ -1,0 +1,11 @@
+# 凭证只能通过挂载卷进入容器，绝不打进镜像层
+config/secrets.yaml
+config/llm.yaml
+config/catalog.yaml
+.venv
+data
+experiments
+dist
+**/__pycache__
+**/*.pyc
+.DS_Store

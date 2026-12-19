@@ -1,0 +1,25 @@
+provider: deepseek
+agent_mode: autonomous
+deepseek:
+  model: deepseek-flash
+  base_url: https://api.deepseek.com/v1
+  temperature: 0.2
+  max_tokens: 8000
+  pass_reasoning_content: false
+anthropic:
+  model: claude-opus-5-5
+  effort: medium
+  base_url: ''
+  fallbacks: true
+openai:
+  model: deepseek-v4.1-flash
+  base_url: http://vip.gateway.aigpu.cn/v1
+  temperature: 0.2
+  context_window: null
+jev:
+  backend: systemone
+  confidence_floor: 0.55
+  systemone:
+    base_url: https://emrank.tech/v1
+    model: neohorse/jev-4b
+    timeout: 30
